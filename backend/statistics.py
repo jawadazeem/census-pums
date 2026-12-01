@@ -13,6 +13,14 @@ def covariance_and_correlation(data: pd.DataFrame) -> tuple[pd.DataFrame, pd.Dat
     return complete.cov().round(2), complete.corr(method="pearson").round(4)
 
 
+def correlation_tables(data: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    numeric = data[NUMERIC_FEATURES]
+    return {
+        "pearson": numeric.corr(method="pearson").round(4),
+        "spearman": numeric.corr(method="spearman").round(4),
+    }
+
+
 def distance_metrics(data: pd.DataFrame) -> dict[str, object]:
     features = ["AGEP", "WKHP", "JWMNP", "WKWN"]
     complete = data.dropna(subset=features)
@@ -45,7 +53,10 @@ def normality_results(
         standardized = (sample - sample.mean()) / sample.std(ddof=1)
         shapiro = stats.shapiro(sample)
         ks = stats.kstest(standardized, "norm")
-        anderson = stats.anderson(sample, dist="norm")
+        try:
+            anderson = stats.anderson(sample, dist="norm", method="interpolate")
+        except TypeError:
+            anderson = stats.anderson(sample, dist="norm")
         tests.extend(
             [
                 normality_row(label, "Shapiro-Wilk", shapiro.statistic, shapiro.pvalue, len(sample)),

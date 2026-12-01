@@ -1,10 +1,14 @@
 # Census Washington Workforce
 
-The backend loads and cleans the ACS person data once. The Dash frontend imports these functions directly inside callbacks.
+The backend loads and cleans the Washington ACS person file once. The Dash frontend imports the Python functions directly inside callbacks.
 
 ```text
 backend/
+  classification.py
+  clustering.py
   data.py
+  modeling.py
+  plots.py
   statistics.py
   services.py
 ```
@@ -15,18 +19,24 @@ Activate the Conda environment you already use, then install the backend package
 
 ```bash
 conda activate YOUR_ENVIRONMENT
-conda install -c conda-forge pandas numpy scipy
+conda install -c conda-forge pandas numpy scipy scikit-learn statsmodels matplotlib
 python scripts/extract_data.py
 ```
 
-For a short demonstration, run:
+For the complete analysis, run:
 
 ```bash
 python -m backend
 ```
 
-This prints each processing step, five cleaned rows, numerical summaries, education counts, and a few statistical results. It does not start a server or create frontend files.
+Use `python -m backend --quick` for cleaning and initial statistics only.
 
-`backend.statistics` contains covariance, correlation, distance, normality, t-test, and F-test functions for callbacks or report work.
+The backend covers descriptive statistics, covariance and correlation, normality checks, t-tests and F-tests, outliers, regression, VIF, PCA/SVD, classification, and clustering. It also saves Q-Q and PCA variance figures for the report.
+
+The frontend should import `load_dashboard_data()`, `filter_workers()`, and the analysis functions from `backend.services`. CSV or JSON result files are not used between the backend and Dash.
+
+`PWGTP` is used for population summaries. The hypothesis tests and models treat the ACS respondent rows as an unweighted sample, so their results describe associations rather than causal effects. Classification predicts whether a worker is above the ACS-weighted median wage, and wage itself is not included as a classifier input. Classification and clustering use reproducible 10,000-row samples because k-nearest neighbors and silhouette calculations become expensive on all 180,301 rows.
+
+Clustering returns silhouette, Davies-Bouldin, and Calinski-Harabasz scores. ARI and mutual information are not reported because there are no true worker-cluster labels to compare against.
 
 The dataset is stored as three archive parts under `data/raw/`. `extract_data.py` joins them, verifies the archive, and restores the original CSV.
