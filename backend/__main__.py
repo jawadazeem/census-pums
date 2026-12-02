@@ -16,7 +16,7 @@ from backend.modeling import (
     calculate_vif,
     compare_outlier_sensitivity,
     flag_outliers,
-    run_pca_svd,
+    run_pca,
     run_regression,
 )
 from backend.plots import save_pca_variance_plot, save_wage_qq_plot
@@ -68,8 +68,8 @@ def main() -> None:
     print("VIF:")
     print(calculate_vif(workers).to_string(index=False))
 
-    print("[5/7] Running PCA and SVD...")
-    pca = run_pca_svd(workers)
+    print("[5/7] Running PCA...")
+    pca = run_pca(workers)
     print(pca["components"].to_string(index=False))
     save_pca_variance_plot(pca, args.plots_dir / "pca_variance.png")
 
@@ -77,9 +77,9 @@ def main() -> None:
     classification = run_classification(workers)
     print(classification["metrics"].to_string(index=False))
 
-    print("[7/7] Comparing k-means and Gaussian-mixture clustering...")
+    print("[7/7] Running k-means clustering...")
     clustering = run_clustering(workers)
-    print(clustering["comparison"].to_string(index=False))
+    print(clustering["selected_model"].to_string(index=False))
     print("Backend analysis complete. Dash can import functions from backend.services.")
     print(f"Diagnostic plots saved under {args.plots_dir}")
 

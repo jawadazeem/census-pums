@@ -18,11 +18,9 @@ from sklearn.metrics import (
     roc_curve,
 )
 from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
-from sklearn.naive_bayes import GaussianNB
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
-from sklearn.tree import DecisionTreeClassifier
 
 
 CLASSIFICATION_NUMERIC = ["AGEP", "WKHP", "WKWN", "COMMUTE_MINUTES", "SCHL"]
@@ -106,8 +104,6 @@ def run_classification(
     models = {
         "Logistic regression": LogisticRegression(max_iter=2_000),
         "k-nearest neighbors": KNeighborsClassifier(n_neighbors=best_k, weights="distance"),
-        "Decision tree": DecisionTreeClassifier(max_depth=6, random_state=random_state),
-        "Naive Bayes": GaussianNB(),
         "Linear discriminant analysis": LinearDiscriminantAnalysis(),
     }
     folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=random_state)

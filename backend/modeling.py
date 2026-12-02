@@ -209,10 +209,10 @@ def calculate_vif(data: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows).round(4)
 
 
-def run_pca_svd(
+def run_pca(
     data: pd.DataFrame, score_sample: int = 5_000, random_state: int = 3654
 ) -> dict[str, pd.DataFrame]:
-    """Standardize the numerical features and run PCA/SVD."""
+    """Standardize the numerical features and run PCA."""
     matrix = SimpleImputer(strategy="median").fit_transform(data[PCA_FEATURES])
     scaled = StandardScaler().fit_transform(matrix)
     pca = PCA().fit(scaled)
@@ -223,7 +223,6 @@ def run_pca_svd(
             "component": np.arange(1, len(PCA_FEATURES) + 1),
             "explained_variance_ratio": pca.explained_variance_ratio_,
             "cumulative_explained_variance": cumulative,
-            "singular_value": pca.singular_values_,
         }
     )
     loadings = pd.DataFrame(
@@ -242,7 +241,6 @@ def run_pca_svd(
     summary = pd.DataFrame(
         [
             {
-                "condition_number": pca.singular_values_[0] / pca.singular_values_[-1],
                 "first_three_components_variance": cumulative[2],
             }
         ]

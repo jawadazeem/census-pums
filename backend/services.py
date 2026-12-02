@@ -18,7 +18,7 @@ from .modeling import (
     calculate_vif,
     compare_outlier_sensitivity,
     flag_outliers,
-    run_pca_svd,
+    run_pca,
     run_regression,
 )
 from .statistics import (
@@ -111,8 +111,8 @@ def vif_analysis(data: pd.DataFrame) -> pd.DataFrame:
     return calculate_vif(data)
 
 
-def pca_svd_analysis(data: pd.DataFrame) -> dict[str, pd.DataFrame]:
-    return run_pca_svd(data)
+def pca_analysis(data: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    return run_pca(data)
 
 
 def classification_analysis(

@@ -3,8 +3,7 @@ from __future__ import annotations
 import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.impute import SimpleImputer
-from sklearn.metrics import calinski_harabasz_score, davies_bouldin_score, silhouette_score
-from sklearn.mixture import GaussianMixture
+from sklearn.metrics import silhouette_score
 from sklearn.preprocessing import StandardScaler
 
 
@@ -41,21 +40,17 @@ def evaluate_cluster_counts(
                     sample_size=min(3_000, len(scaled_data)),
                     random_state=random_state,
                 ),
-                "davies_bouldin_index": davies_bouldin_score(scaled_data, labels),
-                "calinski_harabasz_index": calinski_harabasz_score(scaled_data, labels),
             }
         )
     return pd.DataFrame(rows).round(6)
 
 
-def _cluster_profiles(sample: pd.DataFrame, labels, method: str) -> pd.DataFrame:
+def _cluster_profiles(sample: pd.DataFrame, labels) -> pd.DataFrame:
     profile_data = sample[CLUSTER_FEATURES].copy()
     profile_data["cluster"] = labels
     profiles = profile_data.groupby("cluster")[CLUSTER_FEATURES].mean().round(2)
     profiles.insert(0, "sample_count", profile_data.groupby("cluster").size())
-    profiles = profiles.reset_index()
-    profiles.insert(0, "method", method)
-    return profiles
+    return profiles.reset_index()
 
 
 def run_clustering(
@@ -64,53 +59,24 @@ def run_clustering(
     max_rows: int = 10_000,
     random_state: int = 3654,
 ) -> dict[str, pd.DataFrame]:
-    """Compare hard k-means clusters with soft GMM/EM clusters."""
+    """Run k-means after choosing k with the highest silhouette score."""
     sample, scaled = prepare_clustering_data(data, max_rows=max_rows, random_state=random_state)
     cluster_counts = evaluate_cluster_counts(scaled, random_state=random_state)
     if n_clusters is None:
         n_clusters = int(cluster_counts.loc[cluster_counts["silhouette_score"].idxmax(), "k"])
+    elif n_clusters not in cluster_counts["k"].to_numpy():
+        raise ValueError("n_clusters must be between 2 and 6")
 
     kmeans = KMeans(n_clusters=n_clusters, n_init=10, random_state=random_state)
     kmeans_labels = kmeans.fit_predict(scaled)
-
-    gmm = GaussianMixture(n_components=n_clusters, n_init=3, random_state=random_state)
-    gmm_labels = gmm.fit_predict(scaled)
-    responsibilities = gmm.predict_proba(scaled)
-
-    comparison = []
-    for name, labels in [("k-means", kmeans_labels), ("Gaussian mixture", gmm_labels)]:
-        comparison.append(
-            {
-                "method": name,
-                "clusters": n_clusters,
-                "silhouette_score": silhouette_score(
-                    scaled,
-                    labels,
-                    sample_size=min(3_000, len(scaled)),
-                    random_state=random_state,
-                ),
-                "davies_bouldin_index": davies_bouldin_score(scaled, labels),
-                "calinski_harabasz_index": calinski_harabasz_score(scaled, labels),
-            }
-        )
+    selected = cluster_counts.loc[cluster_counts["k"].eq(n_clusters)].copy()
+    selected.insert(0, "method", "k-means")
 
     assignments = sample[["PERSON_ID", *CLUSTER_FEATURES]].reset_index(drop=True)
     assignments["kmeans_cluster"] = kmeans_labels
-    assignments["gmm_cluster"] = gmm_labels
-    assignments["gmm_confidence"] = responsibilities.max(axis=1)
-    for component in range(n_clusters):
-        assignments[f"gmm_probability_{component}"] = responsibilities[:, component]
-
-    profiles = pd.concat(
-        [
-            _cluster_profiles(sample, kmeans_labels, "k-means"),
-            _cluster_profiles(sample, gmm_labels, "Gaussian mixture"),
-        ],
-        ignore_index=True,
-    )
     return {
         "cluster_count_metrics": cluster_counts,
-        "comparison": pd.DataFrame(comparison).round(6),
-        "profiles": profiles,
+        "selected_model": selected.reset_index(drop=True),
+        "profiles": _cluster_profiles(sample, kmeans_labels),
         "assignments": assignments.round(6),
     }
