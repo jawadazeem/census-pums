@@ -211,6 +211,8 @@ def clean_person_data(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, object
         ["Works from home", "Commutes"],
         default="Not reported or not applicable",
     )
+    data["COMMUTE_MINUTES"] = data["JWMNP"]
+    data.loc[data["JWTRNS"].eq(11), "COMMUTE_MINUTES"] = 0
     wage_median = weighted_median(data["WAGP"], data["PWGTP"])
     data["HIGH_EARNER"] = (data["WAGP"] > wage_median).astype("int8")
 

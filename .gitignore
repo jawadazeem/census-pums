@@ -2,6 +2,7 @@
 .deps/
 __pycache__/
 *.pyc
+figures/
 
 # Extracted source is reproducible from the tracked ZIP archive
 data/raw/psam_p53.csv
